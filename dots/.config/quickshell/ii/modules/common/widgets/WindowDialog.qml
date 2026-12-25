@@ -12,6 +12,8 @@ Rectangle {
     default property alias contentData: contentColumn.data
     property real backgroundHeight: dialogBackground.implicitHeight
     property real backgroundWidth: 350
+    property real backgroundRadius: Appearance.rounding.large
+    property real contentMargins: backgroundRadius
     property real backgroundAnimationMovementDistance: 60
     
     signal dismiss()
@@ -45,13 +47,13 @@ Rectangle {
     Rectangle {
         id: dialogBackground
         anchors.horizontalCenter: parent.horizontalCenter
-        radius: Appearance.rounding.large
+        radius: root.backgroundRadius
         color: Appearance.m3colors.m3surfaceContainerHigh // Use opaque version of layer3
         
         property real targetY: root.height / 2 - root.backgroundHeight / 2
         y: root.show ? targetY : (targetY - root.backgroundAnimationMovementDistance)
         implicitWidth: root.backgroundWidth
-        implicitHeight: contentColumn.implicitHeight + dialogBackground.radius * 2
+        implicitHeight: contentColumn.implicitHeight + root.contentMargins * 2
         Behavior on implicitHeight {
             NumberAnimation {
                 id: dialogBackgroundHeightAnimation
@@ -78,7 +80,7 @@ Rectangle {
             id: contentColumn
             anchors {
                 fill: parent
-                margins: dialogBackground.radius
+                margins: root.contentMargins
             }
             spacing: 16
             opacity: root.show ? 1 : 0

@@ -22,14 +22,24 @@ Singleton {
     property bool wifiConnecting: connectProc.running
     property WifiAccessPoint wifiConnectTarget
     readonly property list<WifiAccessPoint> wifiNetworks: []
+    property list<string> savedWifiSsids: []
     readonly property WifiAccessPoint active: wifiNetworks.find(n => n.active) ?? null
     readonly property list<var> friendlyWifiNetworks: [...wifiNetworks].sort((a, b) => {
         if (a.active && !b.active)
             return -1;
         if (!a.active && b.active)
             return 1;
+        const aSaved = root.savedWifiSsids.includes(a.ssid);
+        const bSaved = root.savedWifiSsids.includes(b.ssid);
+        if (aSaved && !bSaved)
+            return -1;
+        if (!aSaved && bSaved)
+            return 1;
         return b.strength - a.strength;
     })
+    function isWifiSaved(ssid: string): bool {
+        return root.savedWifiSsids.includes(ssid);
+    }
     property string wifiStatus: "disconnected"
 
     property string networkName: ""
@@ -56,6 +66,7 @@ Singleton {
     // Control
     function enableWifi(enabled = true): void {
         const cmd = enabled ? "on" : "off";
+        if (!enabled) wifiScanning = false;
         enableWifiProc.exec(["nmcli", "radio", "wifi", cmd]);
     }
 
@@ -64,6 +75,7 @@ Singleton {
     }
 
     function rescanWifi(): void {
+        if (!wifiEnabled) return;
         wifiScanning = true;
         rescanProcess.running = true;
     }
@@ -78,6 +90,10 @@ Singleton {
 
     function disconnectWifiNetwork(): void {
         if (active) disconnectProc.exec(["nmcli", "connection", "down", active.ssid]);
+    }
+
+    function forgetWifiNetwork(ssid: string): void {
+        if (ssid && ssid.length > 0) forgetProc.exec(["nmcli", "connection", "delete", "id", ssid]);
     }
 
     function openPublicWifiPortal() {
@@ -98,6 +114,18 @@ Singleton {
 
     Process {
         id: enableWifiProc
+        onExited: {
+            wifiStatusProcess.running = true;
+            getNetworks.running = true;
+        }
+    }
+
+    Process {
+        id: forgetProc
+        onExited: {
+            getSavedNetworks.running = true;
+            getNetworks.running = true;
+        }
     }
 
     Process {
@@ -110,19 +138,23 @@ Singleton {
             onRead: line => {
                 // print(line)
                 getNetworks.running = true
+                getSavedNetworks.running = true
             }
         }
         stderr: SplitParser {
             onRead: line => {
                 // print("err:", line)
-                if (line.includes("Secrets were required")) {
+                if (line.includes("Secrets were required") && root.wifiConnectTarget) {
                     root.wifiConnectTarget.askingPassword = true
                 }
             }
         }
         onExited: (exitCode, exitStatus) => {
-            root.wifiConnectTarget.askingPassword = (exitCode !== 0)
+            if (root.wifiConnectTarget) {
+                root.wifiConnectTarget.askingPassword = (exitCode !== 0)
+            }
             root.wifiConnectTarget = null
+            getSavedNetworks.running = true
         }
     }
 
@@ -150,6 +182,33 @@ Singleton {
                 getNetworks.running = true;
             }
         }
+        onExited: {
+            wifiScanning = false;
+            getNetworks.running = true;
+            getSavedNetworks.running = true;
+        }
+    }
+
+    Process {
+        id: getSavedNetworks
+        running: true
+        command: ["nmcli", "-t", "-f", "NAME,TYPE", "connection", "show"]
+        environment: ({
+            LANG: "C",
+            LC_ALL: "C"
+        })
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const saved = [];
+                for (const line of text.trim().split("\n")) {
+                    const idx = line.lastIndexOf(":");
+                    if (idx > 0 && line.slice(idx + 1) === "802-11-wireless") {
+                        saved.push(line.slice(0, idx).replace(/\\:/g, ":"));
+                    }
+                }
+                root.savedWifiSsids = saved;
+            }
+        }
     }
 
     // Status update
@@ -158,6 +217,7 @@ Singleton {
         wifiStatusProcess.running = true
         updateNetworkName.running = true;
         updateNetworkStrength.running = true;
+        getSavedNetworks.running = true;
     }
 
     Process {

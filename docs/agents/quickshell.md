@@ -143,3 +143,17 @@ For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "ap
 7. **Binding loops on wrapped `Text` containers**:
    - Never bind a parent `Rectangle`'s `height` to a wrapped child `Text`'s `implicitHeight`
      while the child uses `anchors.fill: parent`; Qt6 emits `Binding loop detected for property "height"`.
+8. **`RippleButton` hover flash, centering, and `StyledSwitch` bindings**:
+   - Never use literal `"transparent"` (`#00000000`) as `colBackground` on a `RippleButton` or
+     color-animated `Rectangle`: `ColorAnimation` interpolates RGB through black, causing a dark
+     flicker on hover. Always use `ColorUtils.transparentize(<hoverColor>, 1)`.
+   - `RippleButton` (inheriting Qt `Button`) ignores `anchors.centerIn: parent` on `contentItem`
+     and applies default button padding. For centered pill/icon buttons, set `padding: 0` on
+     `RippleButton` and `anchors.fill: parent` + `horizontalAlignment: Text.AlignHCenter` +
+     `verticalAlignment: Text.AlignVCenter` on its `StyledText`/`MaterialSymbol` `contentItem`.
+   - When binding a `Repeater` to a frequently updated reactive list (e.g., Bluetooth/Wi-Fi scan
+     results or PipeWire nodes), wrap the array in `ScriptModel { values: ... }` so delegates are
+     diffed instead of destroyed/recreated on every update.
+   - For `StyledSwitch` bound to external state, handle user toggles in `onToggled` and pair with
+     a `Binding { target: mySwitch; property: "checked"; value: ... }` so imperative clicks do not
+     permanently break the declarative binding.

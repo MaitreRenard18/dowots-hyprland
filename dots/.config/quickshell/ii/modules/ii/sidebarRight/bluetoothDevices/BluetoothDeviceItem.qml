@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.modules.common.functions
 import qs.modules.common.widgets
@@ -5,114 +6,287 @@ import qs.services
 import QtQuick
 import QtQuick.Layouts
 
-DialogListItem {
+Rectangle {
     id: root
     required property var device
     property bool expanded: false
-    pointingHandCursor: !expanded
+    readonly property bool isConnected: root.device?.connected ?? false
+    readonly property bool isPaired: root.device?.paired ?? false
 
-    onClicked: expanded = !expanded
-    altAction: () => expanded = !expanded
-    
-    component ActionButton: DialogButton {
-        colBackground: Appearance.colors.colPrimary
-        colBackgroundHover: Appearance.colors.colPrimaryHover
-        colRipple: Appearance.colors.colPrimaryActive
-        colText: Appearance.colors.colOnPrimary
+    radius: root.isConnected ? 28 : Appearance.rounding.large
+    color: root.isConnected
+        ? Appearance.colors.colSecondaryContainer
+        : (root.expanded
+            ? Appearance.m3colors.m3surfaceContainerHighest
+            : ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerHighest, 1))
+    implicitHeight: mainColumn.implicitHeight
+
+    Behavior on color {
+        animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+    }
+    Behavior on radius {
+        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
     }
 
-    contentItem: ColumnLayout {
+    ColumnLayout {
+        id: mainColumn
         anchors {
-            fill: parent
-            topMargin: root.verticalPadding
-            leftMargin: root.horizontalPadding
-            rightMargin: root.horizontalPadding
+            left: parent.left
+            right: parent.right
+            top: parent.top
         }
         spacing: 0
 
         RowLayout {
-            // Name
-            spacing: 10
+            Layout.fillWidth: true
+            spacing: 0
 
-            MaterialSymbol {
-                iconSize: Appearance.font.pixelSize.larger
-                text: Icons.getBluetoothDeviceMaterialSymbol(root.device?.icon || "")
-                color: Appearance.colors.colOnSurfaceVariant
-            }
-
-            ColumnLayout {
-                spacing: 2
+            // Primary tap area: connect / disconnect directly
+            RippleButton {
+                id: mainActionArea
                 Layout.fillWidth: true
-                StyledText {
-                    Layout.fillWidth: true
-                    color: Appearance.colors.colOnSurfaceVariant
-                    elide: Text.ElideRight
-                    text: root.device?.name || Translation.tr("Unknown device")
-                    textFormat: Text.PlainText
+                implicitHeight: 62
+                buttonRadius: root.isConnected ? 28 : Appearance.rounding.large
+                colBackground: ColorUtils.transparentize(
+                    root.isConnected
+                        ? Appearance.colors.colSecondaryContainerHover
+                        : Appearance.m3colors.m3surfaceContainerHighest,
+                    1
+                )
+                colBackgroundHover: root.isConnected
+                    ? Appearance.colors.colSecondaryContainerHover
+                    : Appearance.m3colors.m3surfaceContainerHighest
+                colRipple: root.isConnected
+                    ? Appearance.colors.colSecondaryContainerActive
+                    : Appearance.colors.colSurfaceContainerHighestActive
+
+                onClicked: {
+                    if (!root.device) return;
+                    if (root.isConnected) {
+                        root.device.disconnect();
+                    } else if (root.isPaired) {
+                        root.device.connect();
+                    } else {
+                        root.device.pair();
+                        root.device.connect();
+                    }
                 }
-                StyledText {
-                    visible: (root.device?.connected || root.device?.paired) ?? false
-                    Layout.fillWidth: true
-                    font.pixelSize: Appearance.font.pixelSize.smaller
-                    color: Appearance.colors.colSubtext
-                    elide: Text.ElideRight
-                    text: {
-                        if (!root.device?.paired) return "";
-                        let statusText = root.device?.connected ? Translation.tr("Connected") : Translation.tr("Paired");
-                        if (!root.device?.batteryAvailable) return statusText;
-                        statusText += ` • ${Math.round(root.device?.battery * 100)}%`;
-                        return statusText;
+                altAction: () => {
+                    root.expanded = !root.expanded;
+                }
+
+                contentItem: RowLayout {
+                    anchors {
+                        fill: parent
+                        leftMargin: 12
+                        rightMargin: 10
+                    }
+                    spacing: 14
+
+                    // Android 16 circular device icon badge
+                    Rectangle {
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: 40
+                        implicitHeight: 40
+                        radius: Appearance.rounding.full
+                        color: root.isConnected
+                            ? Appearance.m3colors.m3primary
+                            : (root.isPaired
+                                ? Appearance.m3colors.m3primary
+                                : Appearance.m3colors.m3surfaceContainerHighest)
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            iconSize: 20
+                            fill: 1
+                            text: Icons.getBluetoothDeviceMaterialSymbol(root.device?.icon || "")
+                            color: (root.isConnected || root.isPaired)
+                                ? Appearance.m3colors.m3onPrimary
+                                : Appearance.m3colors.m3onSurfaceVariant
+                        }
+                    }
+
+                    // Device name & status
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            font.weight: root.isConnected ? Font.Medium : Font.Normal
+                            color: root.isConnected
+                                ? Appearance.colors.colOnSecondaryContainer
+                                : Appearance.m3colors.m3onSurface
+                            elide: Text.ElideRight
+                            text: root.device?.name || Translation.tr("Unknown device")
+                            textFormat: Text.PlainText
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            font.pixelSize: Appearance.font.pixelSize.smallie
+                            color: root.isConnected
+                                ? ColorUtils.transparentize(Appearance.colors.colOnSecondaryContainer, 0.15)
+                                : Appearance.m3colors.m3onSurfaceVariant
+                            elide: Text.ElideRight
+                            text: {
+                                if (root.isConnected) {
+                                    let status = Translation.tr("Connected");
+                                    if (root.device?.batteryAvailable) {
+                                        status += ` · ${Math.round(root.device.battery * 100)}%`;
+                                    }
+                                    return status;
+                                }
+                                if (root.isPaired) return Translation.tr("Saved");
+                                return Translation.tr("Available");
+                            }
+                            textFormat: Text.PlainText
+                        }
                     }
                 }
             }
 
-            MaterialSymbol {
-                text: "keyboard_arrow_down"
-                iconSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer3
-                rotation: root.expanded ? 180 : 0
-                Behavior on rotation {
-                    animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+            // Android 16 vertical divider + settings gear (for paired/connected devices)
+            Rectangle {
+                visible: root.isPaired || root.isConnected
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: 1
+                implicitHeight: 26
+                color: root.isConnected
+                    ? ColorUtils.transparentize(Appearance.colors.colOnSecondaryContainer, 0.55)
+                    : Appearance.m3colors.m3outlineVariant
+            }
+
+            RippleButton {
+                id: settingsBtn
+                visible: root.isPaired || root.isConnected
+                padding: 0
+                Layout.alignment: Qt.AlignVCenter
+                Layout.leftMargin: 6
+                Layout.rightMargin: 8
+                implicitWidth: 38
+                implicitHeight: 38
+                buttonRadius: Appearance.rounding.full
+                colBackground: ColorUtils.transparentize(
+                    root.isConnected
+                        ? Appearance.colors.colSecondaryContainerHover
+                        : Appearance.m3colors.m3surfaceContainerHighest,
+                    1
+                )
+                colBackgroundHover: root.isConnected
+                    ? Appearance.colors.colSecondaryContainerHover
+                    : Appearance.m3colors.m3surfaceContainerHighest
+                colRipple: root.isConnected
+                    ? Appearance.colors.colSecondaryContainerActive
+                    : Appearance.colors.colSurfaceContainerHighestActive
+
+                onClicked: root.expanded = !root.expanded
+
+                contentItem: MaterialSymbol {
+                    anchors.fill: parent
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    iconSize: 20
+                    text: "settings"
+                    color: root.isConnected
+                        ? Appearance.colors.colOnSecondaryContainer
+                        : Appearance.m3colors.m3onSurfaceVariant
+                    rotation: root.expanded ? 60 : 0
+                    Behavior on rotation {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
                 }
             }
         }
 
+        // Inline expanded actions (Forget / Connect / Disconnect)
         RowLayout {
             visible: root.expanded
-            Layout.topMargin: 8
+            Layout.fillWidth: true
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
+            Layout.topMargin: 2
+            Layout.bottomMargin: 12
+            spacing: 8
+
             Item {
                 Layout.fillWidth: true
             }
-            ActionButton {
-                readonly property bool p: root.device?.paired ?? false
-                colBackground: p ? Appearance.colors.colError : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
-                colBackgroundHover: p ? Appearance.colors.colErrorHover : ColorUtils.transparentize(Appearance.colors.colLayer3, 1)
-                colRipple: p ? Appearance.colors.colErrorActive : Appearance.colors.colLayer3Hover
-                colText: p ? Appearance.colors.colOnError : Appearance.colors.colPrimary
 
-                buttonText: p ? Translation.tr("Forget") : Translation.tr("Always connect")
+            RippleButton {
+                id: forgetBtn
+                readonly property bool paired: root.isPaired
+                padding: 0
+                implicitHeight: 34
+                implicitWidth: forgetLabel.implicitWidth + 28
+                buttonRadius: Appearance.rounding.full
+                colBackground: paired
+                    ? Appearance.m3colors.m3errorContainer
+                    : Appearance.m3colors.m3surfaceContainer
+                colBackgroundHover: paired
+                    ? ColorUtils.mix(Appearance.m3colors.m3errorContainer, Appearance.m3colors.m3onErrorContainer, 0.9)
+                    : Appearance.colors.colSurfaceContainerHighestHover
+                colRipple: paired
+                    ? ColorUtils.mix(Appearance.m3colors.m3errorContainer, Appearance.m3colors.m3onErrorContainer, 0.8)
+                    : Appearance.colors.colSurfaceContainerHighestActive
+
                 onClicked: {
-                    if (root.device?.paired) {
-                        root.device?.forget();
+                    if (!root.device) return;
+                    if (root.isPaired) {
+                        root.device.forget();
                     } else {
-                        root.device?.pair();
+                        root.device.pair();
                     }
+                    root.expanded = false;
+                }
+
+                contentItem: StyledText {
+                    id: forgetLabel
+                    anchors.fill: parent
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: Appearance.font.pixelSize.smallie
+                    font.weight: Font.Medium
+                    color: forgetBtn.paired
+                        ? Appearance.m3colors.m3onErrorContainer
+                        : Appearance.m3colors.m3onSurface
+                    text: forgetBtn.paired ? Translation.tr("Forget") : Translation.tr("Pair")
                 }
             }
-            ActionButton {
-                buttonText: root.device?.connected ? Translation.tr("Disconnect") : Translation.tr("Connect")
+
+            RippleButton {
+                id: connectBtn
+                padding: 0
+                implicitHeight: 34
+                implicitWidth: connectLabel.implicitWidth + 28
+                buttonRadius: Appearance.rounding.full
+                colBackground: Appearance.colors.colPrimary
+                colBackgroundHover: Appearance.colors.colPrimaryHover
+                colRipple: Appearance.colors.colPrimaryActive
 
                 onClicked: {
-                    if (root.device?.connected) {
+                    if (!root.device) return;
+                    if (root.isConnected) {
                         root.device.disconnect();
                     } else {
                         root.device.connect();
                     }
+                    root.expanded = false;
+                }
+
+                contentItem: StyledText {
+                    id: connectLabel
+                    anchors.fill: parent
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: Appearance.font.pixelSize.smallie
+                    font.weight: Font.Medium
+                    color: Appearance.colors.colOnPrimary
+                    text: root.isConnected ? Translation.tr("Disconnect") : Translation.tr("Connect")
                 }
             }
-        }
-        Item {
-            Layout.fillHeight: true
         }
     }
 }
