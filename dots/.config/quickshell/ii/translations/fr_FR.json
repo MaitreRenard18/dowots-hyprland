@@ -628,5 +628,17 @@
   "Other": "Autres",
   "Open": "Ouvrir",
   "Pin to dock": "Épingler au dock",
-  "Unpin from dock": "Désépingler du dock"
+  "Unpin from dock": "Désépingler du dock",
+  "Desktop icons": "Icônes du bureau",
+  "Add to desktop": "Ajouter au bureau",
+  "Remove from desktop": "Retirer du bureau",
+  "Move to trash": "Mettre à la corbeille",
+  "Add application": "Ajouter une application",
+  "Sort by name": "Trier par nom",
+  "Show Desktop files": "Afficher les fichiers du Bureau",
+  "Hide Desktop files": "Masquer les fichiers du Bureau",
+  "Open Desktop folder": "Ouvrir le dossier Bureau",
+  "Change wallpaper": "Changer de fond d'écran",
+  "Show files from Desktop folder": "Afficher les fichiers du dossier Bureau",
+  "Icon size": "Taille des icônes"
 }

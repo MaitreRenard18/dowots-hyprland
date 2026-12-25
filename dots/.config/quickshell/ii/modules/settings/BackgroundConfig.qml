@@ -614,4 +614,41 @@ ContentPage {
             }
         }
     }
+
+    ContentSection {
+        icon: "desktop_windows"
+        title: Translation.tr("Desktop icons")
+
+        ConfigRow {
+            uniform: true
+            ConfigSwitch {
+                buttonIcon: "check"
+                text: Translation.tr("Enable")
+                checked: Config.options.background.desktop.enable
+                onCheckedChanged: {
+                    Config.options.background.desktop.enable = checked;
+                }
+            }
+            ConfigSwitch {
+                buttonIcon: "folder"
+                text: Translation.tr("Show files from Desktop folder")
+                checked: Config.options.background.desktop.showFiles
+                onCheckedChanged: {
+                    Config.options.background.desktop.showFiles = checked;
+                }
+            }
+        }
+
+        ConfigSpinBox {
+            icon: "photo_size_select_large"
+            text: Translation.tr("Icon size")
+            value: Config.options.background.desktop.iconSize
+            from: 32
+            to: 72
+            stepSize: 4
+            onValueChanged: {
+                Config.options.background.desktop.iconSize = value;
+            }
+        }
+    }
 }

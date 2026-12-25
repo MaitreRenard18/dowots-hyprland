@@ -866,6 +866,41 @@ Item {
                     color: Appearance.colors.colOutlineVariant
                 }
 
+                // Add / Remove from desktop
+                RippleButton {
+                    id: pinDesktopButton
+                    readonly property bool isOnDesktop: root.contextMenuEntry ? DesktopIcons.isAppPinned(root.contextMenuEntry.id) : false
+                    Layout.fillWidth: true
+                    implicitHeight: 36
+                    buttonRadius: Appearance.rounding.small
+                    colBackgroundHover: Appearance.m3colors.m3surfaceContainerHighest
+                    colRipple: Appearance.colors.colSurfaceContainerHighestActive
+                    onClicked: {
+                        if (root.contextMenuEntry) {
+                            DesktopIcons.toggleAppPin(root.contextMenuEntry.id);
+                        }
+                        root.contextMenuOpen = false;
+                    }
+                    contentItem: RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 10
+                        MaterialSymbol {
+                            text: pinDesktopButton.isOnDesktop ? "desktop_access_disabled" : "desktop_windows"
+                            iconSize: Appearance.font.pixelSize.large
+                            color: Appearance.m3colors.m3onSurface
+                        }
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: pinDesktopButton.isOnDesktop ? Translation.tr("Remove from desktop") : Translation.tr("Add to desktop")
+                            font.pixelSize: Appearance.font.pixelSize.small
+                            color: Appearance.m3colors.m3onSurface
+                            horizontalAlignment: Text.AlignLeft
+                        }
+                    }
+                }
+
                 // Pin / Unpin to dock
                 RippleButton {
                     id: pinDockButton

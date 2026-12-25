@@ -14,6 +14,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
+import qs.modules.ii.background.desktop
 import qs.modules.ii.background.widgets
 import qs.modules.ii.background.widgets.clock
 import qs.modules.ii.background.widgets.weather
@@ -224,8 +225,16 @@ Variants {
                 }
             }
 
+            DesktopGrid {
+                id: desktopGrid
+                anchors.fill: parent
+                z: contextMenuOpen ? 10 : 0
+            }
+
             WidgetCanvas {
                 id: widgetCanvas
+                z: 1
+                acceptedButtons: Qt.NoButton
                 width: parent.width
                 height: parent.height
                 readonly property real parallaxFactor: {

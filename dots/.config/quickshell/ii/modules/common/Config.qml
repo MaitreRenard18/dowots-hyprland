@@ -221,6 +221,15 @@ Singleton {
                     property bool enableSidebar: false
                     property real widgetsFactor: 1.2
                 }
+                property JsonObject desktop: JsonObject {
+                    property bool enable: true
+                    property bool showFiles: true
+                    property int iconSize: 48
+                    property int cellWidth: 104
+                    property int cellHeight: 108
+                    property list<string> pinnedApps: []
+                    property list<var> positions: [] // [{ key: "app:kitty", col: 0, row: 0 }]
+                }
             }
 
             property JsonObject bar: JsonObject {
