@@ -27,8 +27,9 @@ Item {
     property real contextMenuX: 0
     property real contextMenuY: 0
 
-    readonly property real cellWidth: Math.max(80, Config.options?.background?.desktop?.cellWidth ?? 104)
-    readonly property real cellHeight: Math.max(84, Config.options?.background?.desktop?.cellHeight ?? 108)
+    readonly property real effectiveIconSize: Config.options?.background?.desktop?.iconSize ?? 48
+    readonly property real cellWidth: Math.max(Config.options?.background?.desktop?.cellWidth ?? 108, effectiveIconSize + 56)
+    readonly property real cellHeight: Math.max(Config.options?.background?.desktop?.cellHeight ?? 118, effectiveIconSize + 76)
     readonly property int columns: Math.max(1, Math.floor(gridArea.width / cellWidth))
     readonly property int rows: Math.max(1, Math.floor(gridArea.height / cellHeight))
 

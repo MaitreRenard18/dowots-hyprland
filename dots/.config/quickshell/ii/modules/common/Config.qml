@@ -225,8 +225,8 @@ Singleton {
                     property bool enable: true
                     property bool showFiles: true
                     property int iconSize: 48
-                    property int cellWidth: 104
-                    property int cellHeight: 108
+                    property int cellWidth: 108
+                    property int cellHeight: 118
                     property list<string> pinnedApps: []
                     property list<var> positions: [] // [{ key: "app:kitty", col: 0, row: 0 }]
                 }
