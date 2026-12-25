@@ -63,6 +63,7 @@ RowLayout {
         Layout.topMargin: 4
         Layout.bottomMargin: 4
         implicitHeight: 40
+        colBackground: "transparent"
         focus: GlobalStates.overviewOpen
         font.pixelSize: Appearance.font.pixelSize.small
         placeholderText: Translation.tr("Search, calculate or run")
@@ -98,6 +99,19 @@ RowLayout {
                 searchInput.text = tabbedText;
                 event.accepted = true;
             }
+        }
+    }
+
+    IconToolbarButton {
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
+        onClicked: {
+            GlobalStates.overviewOpen = false;
+            GlobalStates.appDrawerOpen = true;
+        }
+        text: "apps"
+        StyledToolTip {
+            text: Translation.tr("All apps")
         }
     }
 

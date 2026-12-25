@@ -73,6 +73,11 @@ Item { // Bar content region
                 colBackground: barTopSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
             }
 
+            Bar.AppDrawerButton { // All apps menu button
+                Layout.alignment: Qt.AlignHCenter
+                colBackground: barTopSectionMouseArea.hovered ? Appearance.colors.colLayer1Hover : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
+            }
+
             Item {
                 Layout.fillHeight: true
             }

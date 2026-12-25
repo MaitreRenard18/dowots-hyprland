@@ -611,5 +611,22 @@
   "Use varying shapes for password characters": "Utiliser des formes variées pour les caractères du mot de passe",
   "Battery full": "Batterie pleine",
   "Pin": "Épingler",
-  "Unpin": "Désépingler"
+  "Unpin": "Désépingler",
+  "All apps": "Toutes les applications",
+  "Search apps": "Rechercher des applications",
+  "No applications found": "Aucune application trouvée",
+  "Try a different search term or category": "Essayez un autre terme de recherche ou une autre catégorie",
+  "All": "Toutes",
+  "Multimedia": "Multimédia",
+  "Development": "Développement",
+  "Education": "Éducation",
+  "Games": "Jeux",
+  "Graphics": "Graphisme",
+  "Office": "Bureautique",
+  "Science": "Science",
+  "Utilities": "Utilitaires",
+  "Other": "Autres",
+  "Open": "Ouvrir",
+  "Pin to dock": "Épingler au dock",
+  "Unpin from dock": "Désépingler du dock"
 }

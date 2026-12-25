@@ -97,9 +97,6 @@ Item { // Wrapper
         }
     }
 
-    StyledRectangularShadow {
-        target: searchWidgetContent
-    }
     Rectangle { // Background
         id: searchWidgetContent
         anchors {
