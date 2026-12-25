@@ -1,0 +1,126 @@
+# Quickshell Architecture (`ii`)
+
+The desktop shell lives in [dots/.config/quickshell/ii/](../../dots/.config/quickshell/ii/).
+The user runs the **`ii`** panel family (`Config.options.panelFamily === "ii"`).
+
+## Lifecycle & Panel Loading
+
+1. [shell.qml](../../dots/.config/quickshell/ii/shell.qml) (`ShellRoot`) boots core services
+   (`MaterialThemeLoader`, `Hyprsunset`, `Cliphist`, `Wallpapers`, `Updates`…) and mounts the
+   active panel family through `LazyLoader`.
+2. [IllogicalImpulseFamily.qml](../../dots/.config/quickshell/ii/panelFamilies/IllogicalImpulseFamily.qml)
+   registers each panel inside a `PanelLoader` (`AppDrawer`, `Bar`, `VerticalBar`, `Dock`,
+   `Overview`, `SidebarLeft`, `SidebarRight`, `SessionScreen`, `WallpaperSelector`, `Cheatsheet`,
+   `Lock`, `Overlay`…).
+3. [GlobalStates.qml](../../dots/.config/quickshell/ii/GlobalStates.qml) holds global open/closed
+   booleans (`appDrawerOpen`, `overviewOpen`, `sidebarLeftOpen`, `sidebarRightOpen`,
+   `wallpaperSelectorOpen`, `sessionOpen`, `screenLocked`, `barOpen`…).
+
+### Standard Pattern for On-Demand Panels
+
+A fullscreen or modal panel (e.g., `AppDrawer`, `SessionScreen`, `WallpaperSelector`) uses:
+
+- A root `Scope` (always loaded by `IllogicalImpulseFamily`) containing:
+  - a `Loader { active: GlobalStates.<panel>Open }` that mounts the `PanelWindow` only while
+    open (zero idle overhead, clean state reset on every open);
+  - an `IpcHandler { target: "<name>" }` exposing `toggle()`, `open()`, `close()`;
+  - `GlobalShortcut` entries (`<name>Toggle`, `<name>Open`, `<name>Close`) bound in Hyprland
+    via `hl.dsp.global("quickshell:<name>Toggle")`.
+- Mutual exclusion: `AppDrawer` watches `GlobalStates.onScreenLockedChanged` and
+  `onOverviewOpenChanged` so it closes automatically when the screen locks or Overview opens
+  (and vice versa).
+
+### `PanelWindow`, Wayland Layer Shell & Focus
+
+- `exclusionMode: ExclusionMode.Ignore` for fullscreen overlays (does not reserve workspace space).
+- `WlrLayershell.namespace: "quickshell:<name>"`: **must match** Hyprland's `hl.layer_rule`.
+- `WlrLayershell.layer`: `WlrLayer.Overlay` (above the bar, e.g., `AppDrawer`, `SessionScreen`,
+  `WallpaperSelector`) or `WlrLayer.Top` (`Overview`).
+- `WlrLayershell.keyboardFocus`:
+  - `WlrKeyboardFocus.Exclusive` for fullscreen modals with a clickable backdrop (`AppDrawer`,
+    `SessionScreen`): captures keyboard input immediately without relying on `GlobalFocusGrab`.
+  - `WlrKeyboardFocus.OnDemand` + `GlobalFocusGrab.addDismissable(window)` for partial overlays
+    where outside clicks are intercepted by Hyprland (`Overview`, `Cheatsheet`, `WallpaperSelector`).
+- Multi-monitor targeting:
+  `Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]`.
+
+## Key Services (`services/`)
+
+| Service | Purpose |
+| ------- | ------- |
+| `AppSearch` | Deduplicated `AppSearch.list` from `DesktopEntries.applications.values`, fuzzy search `fuzzyQuery(query)` (`Fuzzy` / `Levendist`), icon resolution `guessIcon(appId)` |
+| `LauncherSearch` | Unified Overview search (prefixes `/`, `>`, `;`, `:`, `=`, `$`, `?`), `mainRegisteredCategories` (Freedesktop categories) |
+| `LauncherApps` | Launcher pinning (`Config.options.launcher.pinnedApps`) |
+| `TaskbarApps` | Running + dock-pinned apps (`isPinned`, `togglePin` on `Config.options.dock.pinnedApps`) |
+| `HyprlandData` | Live monitors, workspaces, and windows (`windowList`, `windowByAddress`, `monitors`) |
+| `GlobalFocusGrab` | Shared `HyprlandFocusGrab` across `persistent` and `dismissable` windows |
+| `Translation` | JSON i18n lookup (`Translation.tr(...)`) |
+
+### Launching a `DesktopEntry` or Desktop Action
+
+Never rely solely on `entry.execute()`: terminal apps (`runInTerminal: true`) must run inside
+the configured terminal:
+
+```qml
+if (!entry.runInTerminal) {
+    entry.execute();
+} else {
+    Quickshell.execDetached([
+        "bash", "-c",
+        `${Config.options.apps.terminal} -e '${StringUtils.shellSingleQuoteEscape(entry.command.join(' '))}'`
+    ]);
+}
+```
+
+For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "application-x-executable")`.
+
+## Key `ii` Modules
+
+- **`modules/ii/appDrawer/`** (added in this repo):
+  - `AppDrawer.qml`: `Scope`, `Loader`, `PanelWindow` (`quickshell:appDrawer`, background
+    `Appearance.colors.colLayer0`), `IpcHandler` (`appDrawer`), `GlobalShortcut` (`appDrawerToggle/Open/Close`).
+  - `AppDrawerContent.qml`: MD3 search bar with shape badge, dynamic Freedesktop category
+    chips, adaptive paginated grid (4–7 columns × 3–4 rows), side chevrons + pagination dots,
+    full keyboard navigation, touchpad/mouse wheel accumulator, and opaque borderless in-window
+    context menu.
+  - `AppDrawerItem.qml`: `RippleButton` tile with hover zoom, `IconImage`, 2-line label,
+    `StyledToolTip` (`name + comment`), right-click → context menu.
+- **`modules/ii/overview/`**: `Overview.qml`, `SearchWidget.qml` (no drop shadow),
+  `SearchBar.qml` (transparent `ToolbarTextField` + `apps` button switching to AppDrawer).
+- **`modules/ii/bar/` & `verticalBar/`**: `AppDrawerButton.qml` placed next to
+  `LeftSidebarButton` in `BarContent.qml` and `VerticalBarContent.qml`.
+  Note: both buttons are `RippleButton`s inside `barLeftSideMouseArea` (`FocusedScrollMouseArea`);
+  their internal `MouseArea` consumes clicks so they do not toggle the left sidebar.
+- **`modules/ii/dock/`**: `Dock.qml` (disabled by default in `config.json`); its `apps` button
+  toggles `GlobalStates.appDrawerOpen` (right-click → `overviewOpen`).
+
+## ⚠️ Qt6 / QML Pitfalls Encountered
+
+1. **`pragma ComponentBehavior: Bound`**:
+   - Every `Repeater`/`ListView`/`GridView` delegate must declare
+     `required property var modelData` and/or `required property int index`.
+   - Never use `parent.parent.someProp` inside a `contentItem`: give the parent component an
+     explicit `id:` and reference `myButton.someProp`.
+2. **Centering inside a `RowLayout` with a max width**:
+   - Putting `Layout.maximumWidth: 1240` on a child of `RowLayout { Layout.fillWidth: true }`
+     does **not** center it on wide screens: `RowLayout` left-aligns the group.
+   - **Fix**: place `Layout.alignment: Qt.AlignHCenter` and `Layout.maximumWidth` on the
+     **parent `RowLayout`**, and leave the middle child with plain `Layout.fillWidth: true`.
+3. **Wayland touchpad scrolling on a paginated `ListView`**:
+   - A horizontal `ListView` with `interactive: true` consumes tiny touchpad `pixelDelta`/`angleDelta`
+     events, nudges `contentX` slightly, and snaps back unless dragged past 50% of page width.
+   - **Fix** (used in `AppDrawerContent.qml`): set `interactive: false`,
+     `highlightMoveVelocity: -1`, `highlightMoveDuration: 280`, and overlay a `MouseArea`
+     (`z: 10`, `acceptedButtons: Qt.NoButton` so clicks and hovers pass through) calling
+     `handleWheel()`: accumulate the dominant axis (X or Y, supporting both 2-finger horizontal
+     swipes and vertical scrolling), trigger at `±40` (mouse detent = `±120` → instant; touchpad
+     → effortless), lock with `wheelCooldown` (280 ms) to ignore momentum tail, and reset stale
+     partials with `wheelResetTimer` (150 ms).
+4. **Clicking empty space inside a `ListView`**:
+   - A `ListView` may swallow clicks on empty areas instead of passing them to a backdrop
+     `MouseArea`. Add a `MouseArea` behind the `Grid` inside each page delegate to dismiss on
+     empty-space clicks.
+5. **Context menus inside a fullscreen `PanelWindow`**:
+   - Native Wayland popups (`Menu` / `PopupWindow`) can misposition or fight focus inside an
+     `Exclusive` layer surface. An in-window overlay (`z: 100`, positioned via
+     `mapToItem(null, event.x, event.y)` clamped within `root`) is 100% reliable.
