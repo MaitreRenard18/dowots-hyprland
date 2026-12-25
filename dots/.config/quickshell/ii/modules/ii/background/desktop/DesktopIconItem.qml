@@ -134,10 +134,11 @@ Item {
                 }
             }
 
-            // Outlined text at rest for legibility on any wallpaper (dark or white),
+            // White text with subtle outline + MultiEffect drop shadow at rest for legibility on any wallpaper,
             // clean theme text when the tile card itself is highlighted on hover/selection
             StyledText {
                 id: labelText
+                readonly property bool highlighted: root.selected || root.dragging || tileMouseArea.containsMouse
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.leftMargin: 4
@@ -150,8 +151,8 @@ Item {
                         return Appearance.m3colors.m3onSurface;
                     return "#ffffff";
                 }
-                style: (root.selected || root.dragging || tileMouseArea.containsMouse) ? Text.Normal : Text.Outline
-                styleColor: Qt.rgba(0, 0, 0, 0.85)
+                style: highlighted ? Text.Normal : Text.Outline
+                styleColor: Qt.rgba(0, 0, 0, 0.2)
                 font {
                     pixelSize: Appearance.font.pixelSize.small
                     weight: (root.selected || root.dragging) ? Font.Medium : Font.DemiBold
@@ -161,6 +162,18 @@ Item {
                 wrapMode: Text.Wrap
                 elide: Text.ElideRight
                 maximumLineCount: 2
+
+                layer.enabled: !highlighted
+                layer.effect: MultiEffect {
+                    autoPaddingEnabled: true
+                    shadowEnabled: true
+                    shadowColor: "#000000"
+                    shadowOpacity: 1.0
+                    shadowBlur: 0.35
+                    shadowScale: 1.02
+                    shadowHorizontalOffset: 0
+                    shadowVerticalOffset: 1
+                }
             }
         }
     }

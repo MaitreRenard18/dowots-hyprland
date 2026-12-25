@@ -20,6 +20,7 @@
 | `lock.blur.enable` | ⚠️ **Lock screen only** (`InterfaceConfig.qml` → *Lock* → *Style: Blurred*). Do **not** confuse with `appearance.transparency.enable`. |
 | `dock.enable` | `false` by default on this machine (the dock is still wired to `AppDrawer`). |
 | `dock.pinnedApps` | List of `.desktop` IDs pinned to the dock, managed by `TaskbarApps.togglePin(appId)`. |
+| `background.desktop.*` | Interactive desktop grid (`enable`, `showFiles` for `~/Desktop`, `iconSize`, `cellWidth`/`cellHeight`, `pinnedApps`, `positions`), managed by `DesktopIcons` and exposed in `BackgroundConfig.qml`. |
 | `launcher.pinnedApps` | List of `.desktop` IDs pinned to the launcher (`LauncherApps`). |
 | `overview.*` | Overview workspace grid (`rows: 2`, `columns: 5`, `scale: 0.18`). |
 | `search.prefix.*` | Search bar prefixes (`/`, `>`, `;`, `:`, `=`, `$`, `?`). |

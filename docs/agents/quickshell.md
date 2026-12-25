@@ -52,6 +52,7 @@ A fullscreen or modal panel (e.g., `AppDrawer`, `SessionScreen`, `WallpaperSelec
 | `LauncherSearch` | Unified Overview search (prefixes `/`, `>`, `;`, `:`, `=`, `$`, `?`), `mainRegisteredCategories` (Freedesktop categories) |
 | `LauncherApps` | Launcher pinning (`Config.options.launcher.pinnedApps`) |
 | `TaskbarApps` | Running + dock-pinned apps (`isPinned`, `togglePin` on `Config.options.dock.pinnedApps`) |
+| `DesktopIcons` | Interactive desktop grid items: pinned apps (`Config.options.background.desktop.pinnedApps`), optional `~/Desktop` files/`.desktop` entries, persisted grid positions (`positions`), collision swap, sort, and launching |
 | `HyprlandData` | Live monitors, workspaces, and windows (`windowList`, `windowByAddress`, `monitors`) |
 | `GlobalFocusGrab` | Shared `HyprlandFocusGrab` across `persistent` and `dismissable` windows |
 | `Translation` | JSON i18n lookup (`Translation.tr(...)`) |
@@ -91,6 +92,15 @@ For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "ap
   `LeftSidebarButton` in `BarContent.qml` and `VerticalBarContent.qml`.
   Note: both buttons are `RippleButton`s inside `barLeftSideMouseArea` (`FocusedScrollMouseArea`);
   their internal `MouseArea` consumes clicks so they do not toggle the left sidebar.
+- **`modules/ii/background/desktop/`** (added in this repo):
+  - `DesktopGrid.qml`: snap-to-grid interactive desktop mounted inside `Background.qml`
+    (`WlrLayer.Bottom`, visible on all workspaces behind windows, hidden on lockscreen),
+    bar-aware insets, dynamic cell sizing (`iconSize + 56` × `iconSize + 76`), drag preview,
+    opaque borderless MD3 context menus (item & empty desktop).
+  - `DesktopIconItem.qml`: single-click select, double-click launch, offset-based drag (preserves
+    declarative `x`/`y` bindings), `MultiEffect` icon shadow, white text with subtle `Text.Outline`
+    (`rgba(0,0,0,0.2)`) + `MultiEffect` drop shadow at rest, and row-0 tooltip positioned below
+    the tile so it never hides behind the top bar.
 - **`modules/ii/dock/`**: `Dock.qml` (disabled by default in `config.json`); its `apps` button
   toggles `GlobalStates.appDrawerOpen` (right-click → `overviewOpen`).
 
@@ -124,3 +134,12 @@ For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "ap
    - Native Wayland popups (`Menu` / `PopupWindow`) can misposition or fight focus inside an
      `Exclusive` layer surface. An in-window overlay (`z: 100`, positioned via
      `mapToItem(null, event.x, event.y)` clamped within `root`) is 100% reliable.
+6. **`WidgetCanvas` in `Background.qml` is a fullscreen `MouseArea`**:
+   - `WidgetCanvas.qml` inherits `MouseArea` (used by `OverlayContent.qml` for `onClicked`),
+     so placing it above `DesktopGrid` without `acceptedButtons: Qt.NoButton` lets hover pass
+     through while silently swallowing all left clicks, double clicks, and drags. Keep
+     `acceptedButtons: Qt.NoButton` on `widgetCanvas` in `Background.qml` (child widgets keep
+     their own `MouseArea`s).
+7. **Binding loops on wrapped `Text` containers**:
+   - Never bind a parent `Rectangle`'s `height` to a wrapped child `Text`'s `implicitHeight`
+     while the child uses `anchors.fill: parent`; Qt6 emits `Binding loop detected for property "height"`.
