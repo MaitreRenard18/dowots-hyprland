@@ -124,8 +124,8 @@ Tips:
 ## illogical-impulse-portal
 - `xdg-desktop-portal`
   - Basic component.
-- `xdg-desktop-portal-kde`
-  - Basic component.
+- `xdg-desktop-portal-gnome`
+  - Basic component (FileChooser backend).
 - `xdg-desktop-portal-gtk`
   - Basic component.
 - `xdg-desktop-portal-hyprland`

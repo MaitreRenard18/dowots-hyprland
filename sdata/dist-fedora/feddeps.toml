@@ -113,7 +113,7 @@ packages = [
 packages = [
   "xdg-desktop-portal",
   "xdg-desktop-portal-gtk",
-  "xdg-desktop-portal-kde",
+  "xdg-desktop-portal-gnome",
   "xdg-desktop-portal-hyprland"
 ]
 

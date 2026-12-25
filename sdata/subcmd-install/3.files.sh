@@ -236,6 +236,9 @@ v dedup_and_sort_listfile "${INSTALLED_LISTFILE}" "${INSTALLED_LISTFILE}"
 # Prevent hyprland from not fully loaded
 sleep 1
 try hyprctl reload
+if [[ -d /run/systemd/system ]] && [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]]; then
+  try systemctl --user restart xdg-desktop-portal.service
+fi
 
 #####################################################################################
 printf "\n"

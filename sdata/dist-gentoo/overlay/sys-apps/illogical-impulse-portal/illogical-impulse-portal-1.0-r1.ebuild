@@ -12,7 +12,7 @@ KEYWORDS="~amd64"
 
 RDEPEND="
 	sys-apps/xdg-desktop-portal
-	kde-plasma/xdg-desktop-portal-kde
+	sys-apps/xdg-desktop-portal-gnome
 	sys-apps/xdg-desktop-portal-gtk
 	gui-libs/xdg-desktop-portal-hyprland
 "
