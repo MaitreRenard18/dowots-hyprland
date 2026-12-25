@@ -20,15 +20,20 @@ RippleButton {
     signal dismiss()
     signal openSubmenu(handle: QsMenuHandle)
 
-    colBackground: menuEntry.isSeparator ? Appearance.m3colors.m3outlineVariant : ColorUtils.transparentize(Appearance.colors.colLayer0)
-    enabled: !menuEntry.isSeparator
-    opacity: 1
+    colBackground: menuEntry.isSeparator ? Appearance.colors.colOutlineVariant : ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerHigh, 1)
+    colBackgroundHover: Appearance.m3colors.m3surfaceContainerHighest
+    colRipple: Appearance.colors.colSurfaceContainerHighestActive
+    buttonRadius: menuEntry.isSeparator ? 0 : Appearance.rounding.small
+    enabled: !menuEntry.isSeparator && menuEntry.enabled
+    opacity: menuEntry.isSeparator ? 1 : (menuEntry.enabled ? 1 : 0.4)
 
-    horizontalPadding: 12
-    implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+    horizontalPadding: 10
+    implicitWidth: menuEntry.isSeparator ? 0 : (entryRow.implicitWidth + root.horizontalPadding * 2)
     implicitHeight: menuEntry.isSeparator ? 1 : 36
-    Layout.topMargin: menuEntry.isSeparator ? 4 : 0
-    Layout.bottomMargin: menuEntry.isSeparator ? 4 : 0
+    Layout.leftMargin: menuEntry.isSeparator ? 8 : 0
+    Layout.rightMargin: menuEntry.isSeparator ? 8 : 0
+    Layout.topMargin: menuEntry.isSeparator ? 2 : 0
+    Layout.bottomMargin: menuEntry.isSeparator ? 2 : 0
     Layout.fillWidth: true
 
     Component.onCompleted: {
@@ -50,7 +55,7 @@ RippleButton {
     }
 
     contentItem: RowLayout {
-        id: contentItem
+        id: entryRow
         anchors {
             verticalCenter: parent.verticalCenter
             left: parent.left
@@ -58,7 +63,7 @@ RippleButton {
             leftMargin: root.horizontalPadding
             rightMargin: root.horizontalPadding
         }
-        spacing: 8
+        spacing: 10
         visible: !root.menuEntry.isSeparator
 
         // Interaction: checkbox or radio button
@@ -84,7 +89,8 @@ RippleButton {
 
                 sourceComponent: MaterialSymbol {
                     text: root.menuEntry.checkState === Qt.PartiallyChecked ? "check_indeterminate_small" : "check"
-                    iconSize: 20
+                    iconSize: Appearance.font.pixelSize.large
+                    color: Appearance.m3colors.m3onSurface
                 }
             }
         }
@@ -101,7 +107,7 @@ RippleButton {
                 sourceComponent: IconImage {
                     asynchronous: true
                     source: root.menuEntry.icon
-                    implicitSize: 20
+                    implicitSize: 18
                     mipmap: true
                 }
             }
@@ -110,7 +116,10 @@ RippleButton {
         StyledText {
             id: label
             text: root.menuEntry.text
-            font.pixelSize: Appearance.font.pixelSize.smallie
+            font.pixelSize: Appearance.font.pixelSize.small
+            color: Appearance.m3colors.m3onSurface
+            horizontalAlignment: Text.AlignLeft
+            elide: Text.ElideRight
             Layout.fillWidth: true
         }
 
@@ -119,7 +128,8 @@ RippleButton {
 
             sourceComponent: MaterialSymbol {
                 text: "chevron_right"
-                iconSize: 20
+                iconSize: Appearance.font.pixelSize.large
+                color: Appearance.m3colors.m3onSurface
             }
         }
     }

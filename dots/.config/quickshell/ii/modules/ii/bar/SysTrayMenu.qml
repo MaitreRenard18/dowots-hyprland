@@ -32,7 +32,7 @@ PopupWindow {
         for (let child of stackView.children) {
             result = Math.max(child.implicitWidth, result);
         }
-        return result + popupBackground.padding * 2 + root.padding * 2;
+        return Math.max(200, result + popupBackground.padding * 2) + root.padding * 2;
     }
 
     function open() {
@@ -62,7 +62,7 @@ PopupWindow {
 
         Rectangle {
             id: popupBackground
-            readonly property real padding: 4
+            readonly property real padding: 6
             anchors {
                 left: parent.left
                 right: parent.right
@@ -72,15 +72,13 @@ PopupWindow {
                 margins: root.padding
             }
 
-            color: Appearance.colors.colLayer0
-            radius: Appearance.rounding.windowRounding
-            border.width: 1
-            border.color: Appearance.colors.colLayer0Border
+            color: Appearance.m3colors.m3surfaceContainerHigh
+            radius: Appearance.rounding.normal
             clip: true
 
             opacity: 0
             Component.onCompleted: opacity = 1
-            implicitWidth: stackView.implicitWidth + popupBackground.padding * 2
+            implicitWidth: Math.max(200, stackView.implicitWidth + popupBackground.padding * 2)
             implicitHeight: stackView.implicitHeight + popupBackground.padding * 2
 
             Behavior on opacity {
@@ -141,22 +139,26 @@ PopupWindow {
             menu: submenu.handle
         }
 
-        spacing: 0
+        spacing: 2
 
         Loader {
+            id: backButtonLoader
             Layout.fillWidth: true
             visible: submenu.isSubMenu
             active: visible
             sourceComponent: RippleButton {
                 id: backButton
-                buttonRadius: popupBackground.radius - popupBackground.padding
-                horizontalPadding: 12
-                implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+                buttonRadius: Appearance.rounding.small
+                colBackgroundHover: Appearance.m3colors.m3surfaceContainerHighest
+                colRipple: Appearance.colors.colSurfaceContainerHighestActive
+                horizontalPadding: 10
+                implicitWidth: backRow.implicitWidth + backButton.horizontalPadding * 2
                 implicitHeight: 36
 
                 downAction: () => stackView.pop()
 
                 contentItem: RowLayout {
+                    id: backRow
                     anchors {
                         verticalCenter: parent.verticalCenter
                         left: parent.left
@@ -164,32 +166,43 @@ PopupWindow {
                         leftMargin: backButton.horizontalPadding
                         rightMargin: backButton.horizontalPadding
                     }
-                    spacing: 8
+                    spacing: 10
                     MaterialSymbol {
-                        iconSize: 20
+                        iconSize: Appearance.font.pixelSize.large
                         text: "chevron_left"
+                        color: Appearance.m3colors.m3onSurface
                     }
                     StyledText {
                         Layout.fillWidth: true
                         text: Translation.tr("Back")
+                        font.pixelSize: Appearance.font.pixelSize.small
+                        color: Appearance.m3colors.m3onSurface
+                        horizontalAlignment: Text.AlignLeft
                     }
                 }
             }
         }
         RippleButton {
             id: pinEntry
-            buttonRadius: popupBackground.radius - popupBackground.padding
-            horizontalPadding: 12
-            implicitWidth: contentItem.implicitWidth + horizontalPadding * 2
+            readonly property bool isPinned: TrayService.isPinned(root.trayItemId)
+            buttonRadius: Appearance.rounding.small
+            colBackgroundHover: Appearance.m3colors.m3surfaceContainerHighest
+            colRipple: Appearance.colors.colSurfaceContainerHighestActive
+            horizontalPadding: 10
+            implicitWidth: pinRow.implicitWidth + pinEntry.horizontalPadding * 2
             implicitHeight: 36
             Layout.topMargin: 0
             Layout.bottomMargin: 0
             Layout.fillWidth: true
 
             visible: root.trayItemId !== undefined && root.trayItemId.length > 0 && stackView.depth === 1
-            releaseAction: () => TrayService.togglePin(root.trayItemId);
+            releaseAction: () => {
+                TrayService.togglePin(root.trayItemId);
+                root.close();
+            }
 
             contentItem: RowLayout {
+                id: pinRow
                 anchors {
                     verticalCenter: parent.verticalCenter
                     left: parent.left
@@ -197,26 +210,33 @@ PopupWindow {
                     leftMargin: pinEntry.horizontalPadding
                     rightMargin: pinEntry.horizontalPadding
                 }
-                spacing: 8
+                spacing: 10
 
                 MaterialSymbol {
-                    iconSize: 18
-                    text: "push_pin"
+                    iconSize: Appearance.font.pixelSize.large
+                    text: pinEntry.isPinned ? "keep_off" : "keep"
+                    color: Appearance.m3colors.m3onSurface
                 }
 
                 StyledText {
                     Layout.fillWidth: true
-                    text: TrayService.isPinned(root.trayItemId) ? Translation.tr("Unpin") : Translation.tr("Pin")
+                    text: pinEntry.isPinned ? Translation.tr("Unpin") : Translation.tr("Pin")
+                    font.pixelSize: Appearance.font.pixelSize.small
+                    color: Appearance.m3colors.m3onSurface
+                    horizontalAlignment: Text.AlignLeft
                 }
             }
         }
 
         Rectangle {
+            visible: (pinEntry.visible || backButtonLoader.visible) && menuEntriesRepeater.count > 0
             Layout.fillWidth: true
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            Layout.topMargin: 2
+            Layout.bottomMargin: 2
             implicitHeight: 1
-            color: Appearance.colors.colSubtext
-            Layout.topMargin: 4
-            Layout.bottomMargin: 4
+            color: Appearance.colors.colOutlineVariant
         }
 
         Repeater {
@@ -241,8 +261,6 @@ PopupWindow {
                 forceIconColumn: menuEntriesRepeater.iconColumnNeeded
                 forceSpecialInteractionColumn: menuEntriesRepeater.specialInteractionColumnNeeded
                 menuEntry: modelData
-
-                buttonRadius: popupBackground.radius - popupBackground.padding
 
                 onDismiss: root.close()
                 onOpenSubmenu: handle => {

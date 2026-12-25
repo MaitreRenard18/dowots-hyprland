@@ -106,23 +106,30 @@ Item {
                 hoverTarget: trayOverflowButton
                 active: root.trayOverflowOpen && root.unpinnedItems.length > 0
 
-                GridLayout {
-                    id: trayOverflowLayout
+                Item {
+                    id: trayOverflowContainer
+                    readonly property real extraPadding: 8
                     anchors.centerIn: parent
-                    columns: Math.ceil(Math.sqrt(root.unpinnedItems.length))
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    implicitWidth: trayOverflowLayout.implicitWidth + extraPadding * 2
+                    implicitHeight: trayOverflowLayout.implicitHeight + extraPadding * 2
 
-                    Repeater {
-                        model: root.unpinnedItems
+                    GridLayout {
+                        id: trayOverflowLayout
+                        anchors.centerIn: parent
+                        columns: Math.ceil(Math.sqrt(root.unpinnedItems.length))
+                        columnSpacing: 14
+                        rowSpacing: 14
 
-                        delegate: SysTrayItem {
-                            required property SystemTrayItem modelData
-                            item: modelData
-                            Layout.fillHeight: !root.vertical
-                            Layout.fillWidth: root.vertical
-                            onMenuClosed: root.releaseFocus();
-                            onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
+                        Repeater {
+                            model: root.unpinnedItems
+
+                            delegate: SysTrayItem {
+                                required property SystemTrayItem modelData
+                                item: modelData
+                                Layout.alignment: Qt.AlignCenter
+                                onMenuClosed: root.releaseFocus();
+                                onMenuOpened: (qsWindow) => root.setExtraWindowAndGrabFocus(qsWindow);
+                            }
                         }
                     }
                 }
