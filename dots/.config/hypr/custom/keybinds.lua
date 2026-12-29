@@ -27,3 +27,11 @@ hl.bind("ALT + SHIFT + Tab", function()
     hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
 end, { description = "Window: Focus previous" })
 
+-- 3-finger tap on touchpad (BTN_MIDDLE / mouse:274) -> toggle media play/pause
+-- Scoped strictly to the touchpad so regular mouse middle-click stays untouched
+hl.bind("mouse:274", hl.dsp.exec_cmd("playerctl play-pause"), {
+    locked = true,
+    device = { inclusive = true, list = { "elan1200:00-04f3:30f7-touchpad" } },
+    description = "Media: Play/pause (3-finger tap)",
+})
+

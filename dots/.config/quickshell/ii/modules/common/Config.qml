@@ -145,7 +145,7 @@ Singleton {
                     // Prevent sudden bangs
                     property bool enable: false
                     property real maxAllowedIncrease: 10
-                    property real maxAllowed: 99
+                    property real maxAllowed: 100
                 }
             }
 

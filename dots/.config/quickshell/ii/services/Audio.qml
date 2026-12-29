@@ -103,12 +103,12 @@ Singleton {
             const maxAllowedIncrease = Config.options.audio.protection.maxAllowedIncrease / 100; 
             const maxAllowed = Config.options.audio.protection.maxAllowed / 100;
 
-            if (newVolume - lastVolume > maxAllowedIncrease) {
+            if (newVolume - lastVolume > maxAllowedIncrease + 0.005) {
                 sink.audio.volume = lastVolume;
                 root.sinkProtectionTriggered(Translation.tr("Illegal increment"));
-            } else if (newVolume > maxAllowed || newVolume > root.hardMaxValue) {
+            } else if (newVolume > maxAllowed + 0.005 || newVolume > root.hardMaxValue) {
                 root.sinkProtectionTriggered(Translation.tr("Exceeded max allowed"));
-                sink.audio.volume = Math.min(lastVolume, maxAllowed);
+                sink.audio.volume = Math.min(maxAllowed, root.hardMaxValue);
             }
             lastVolume = sink.audio.volume;
         }

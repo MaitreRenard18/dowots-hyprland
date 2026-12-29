@@ -96,7 +96,15 @@ hl.layer_rule({ match = { namespace = "quickshell:appDrawer" }, ignore_alpha = 0
 
 - [custom/general.lua](../../dots/.config/hypr/custom/general.lua): `kb_layout = "fr"`,
   `on_focus_under_fullscreen = 1`, `cm_auto_hdr = 0`, `direct_scanout = 2`, `corsair-harpoon`
-  mouse with `accel_profile = "flat"`.
+  mouse with `accel_profile = "flat"`, and unsets default 3-finger `swipe -> move` gesture.
+- **Touchpad 3-finger media controls**:
+  - **Continuous vertical swipe → smooth volume**: [custom/scripts/touchpad_volume_gesture.py](../../dots/.config/hypr/custom/scripts/touchpad_volume_gesture.py)
+    (started via [custom/execs.lua](../../dots/.config/hypr/custom/execs.lua)) reads
+    `LIBINPUT_EVENT_GESTURE_SWIPE_UPDATE` directly via `libinput.so.10` (`lucas` is in the
+    `input` group) and adjusts PipeWire volume in smooth 1% steps up to 100%.
+  - **3-finger tap → play/pause**: [custom/keybinds.lua](../../dots/.config/hypr/custom/keybinds.lua)
+    binds `mouse:274` (`BTN_MIDDLE`) with `device = { inclusive = true, list = { "elan1200:00-04f3:30f7-touchpad" } }`
+    to `playerctl play-pause` (consumes touchpad middle-click while keeping mouse middle-click intact).
 - [custom/variables.lua](../../dots/.config/hypr/custom/variables.lua): `terminal = "kitty -1"`,
   `fileManager = "nautilus"`, `codeEditor = "code"`, `textEditor = "vesktop"`.
 - [custom/env.lua](../../dots/.config/hypr/custom/env.lua): `TERMINAL = "kitty"`.

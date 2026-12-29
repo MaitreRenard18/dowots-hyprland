@@ -20,3 +20,10 @@ hl.device({
     accel_profile = "flat",
 })
 
+-- Unset default 3-finger swipe-to-move (3-finger vertical volume handled continuously by touchpad_volume_gesture.py)
+hl.gesture({
+    fingers = 3,
+    direction = "swipe",
+    action = "unset",
+})
+
