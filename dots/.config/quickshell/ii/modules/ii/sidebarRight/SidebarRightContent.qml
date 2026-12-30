@@ -233,7 +233,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 25
                     height: 25
-                    source: SystemInfo.distroIcon
+                    source: "paw-symbolic"
                     colorize: true
                     color: Appearance.colors.colOnLayer0
                 }
