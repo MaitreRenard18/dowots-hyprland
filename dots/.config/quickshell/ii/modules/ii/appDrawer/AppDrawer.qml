@@ -28,38 +28,50 @@ Scope {
         function onAppDrawerOpenChanged() {
             if (GlobalStates.appDrawerOpen) {
                 GlobalStates.overviewOpen = false;
+                content.onOpened();
+                GlobalFocusGrab.addDismissable(drawerWindow);
+            } else {
+                content.onClosed();
+                GlobalFocusGrab.removeDismissable(drawerWindow);
             }
         }
     }
 
-    Loader {
-        id: appDrawerLoader
-        active: GlobalStates.appDrawerOpen
-
-        sourceComponent: PanelWindow {
-            id: drawerWindow
-            screen: root.focusedScreen
-            visible: appDrawerLoader.active
-
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.namespace: "quickshell:appDrawer"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: Appearance.colors.colLayer0
-
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
+    Connections {
+        target: GlobalFocusGrab
+        function onDismissed() {
+            if (GlobalStates.appDrawerOpen) {
+                GlobalStates.appDrawerOpen = false;
             }
+        }
+    }
 
-            AppDrawerContent {
-                id: content
-                anchors.fill: parent
-                onCloseRequested: {
-                    GlobalStates.appDrawerOpen = false;
-                }
+    PanelWindow {
+        id: drawerWindow
+        screen: root.focusedScreen
+        visible: GlobalStates.appDrawerOpen
+
+        WlrLayershell.namespace: "quickshell:appDrawer"
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.keyboardFocus: GlobalStates.appDrawerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        color: "transparent"
+
+        mask: Region {
+            item: GlobalStates.appDrawerOpen ? content.floatingColumn : null
+        }
+
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
+        }
+
+        AppDrawerContent {
+            id: content
+            anchors.fill: parent
+            onCloseRequested: {
+                GlobalStates.appDrawerOpen = false;
             }
         }
     }

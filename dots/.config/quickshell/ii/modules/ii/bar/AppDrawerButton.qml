@@ -7,9 +7,10 @@ import qs.modules.common.widgets
 RippleButton {
     id: root
 
-    property real buttonPadding: 5
-    implicitWidth: appsIcon.width + buttonPadding * 2
-    implicitHeight: appsIcon.height + buttonPadding * 2
+    readonly property real buttonSize: 30
+    implicitWidth: buttonSize
+    implicitHeight: buttonSize
+    padding: 0
     buttonRadius: Appearance.rounding.full
     colBackgroundHover: Appearance.colors.colLayer1Hover
     colRipple: Appearance.colors.colLayer1Active

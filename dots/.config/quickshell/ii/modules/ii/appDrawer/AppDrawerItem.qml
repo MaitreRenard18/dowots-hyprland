@@ -10,7 +10,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 
-RippleButton {
+Rectangle {
     id: root
 
     required property DesktopEntry desktopEntry
@@ -34,36 +34,28 @@ RippleButton {
         return name;
     }
 
-    buttonRadius: Appearance.rounding.large
-    colBackground: root.selected
-        ? ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 0.25)
-        : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
-    colBackgroundHover: root.selected
-        ? Appearance.colors.colPrimaryContainerHover
-        : ColorUtils.transparentize(Appearance.colors.colLayer2, 0.25)
-    colRipple: Appearance.colors.colPrimaryContainerActive
+    radius: Appearance.rounding.large
+    color: {
+        if (itemMouse.pressed) {
+            return Appearance.colors.colPrimaryContainerActive;
+        }
+        if (root.selected) {
+            return itemMouse.containsMouse
+                ? Appearance.colors.colPrimaryContainerHover
+                : ColorUtils.transparentize(Appearance.colors.colPrimaryContainer, 0.25);
+        }
+        return itemMouse.containsMouse
+            ? Appearance.colors.colSurfaceContainerHigh
+            : ColorUtils.transparentize(Appearance.colors.colSurfaceContainerHigh, 1);
+    }
+    border.width: root.selected ? 1.5 : 0
+    border.color: Appearance.colors.colPrimary
 
-    onClicked: {
-        root.launchRequested(root.desktopEntry);
+    Behavior on color {
+        animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
     }
 
-    altAction: (event) => {
-        const mapped = root.mapToItem(null, event.x, event.y);
-        root.contextMenuRequested(root.desktopEntry, mapped.x, mapped.y);
-    }
-
-    // Subtle selection border when keyboard-focused
-    Rectangle {
-        anchors.fill: parent
-        radius: root.buttonRadius
-        color: "transparent"
-        border.width: root.selected ? 1.5 : 0
-        border.color: Appearance.colors.colPrimary
-        visible: root.selected
-        z: 2
-    }
-
-    contentItem: ColumnLayout {
+    ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: 12
         anchors.bottomMargin: 8
@@ -76,7 +68,7 @@ RippleButton {
             implicitWidth: root.iconSize
             implicitHeight: root.iconSize
 
-            scale: root.down ? 0.90 : (root.hovered || root.selected ? 1.07 : 1.0)
+            scale: itemMouse.pressed ? 0.90 : (itemMouse.containsMouse || root.selected ? 1.07 : 1.0)
             Behavior on scale {
                 animation: Appearance.animation.elementMoveSmall.numberAnimation.createObject(this)
             }
@@ -84,6 +76,7 @@ RippleButton {
             IconImage {
                 anchors.centerIn: parent
                 implicitSize: root.iconSize
+                asynchronous: true
                 source: Quickshell.iconPath(root.resolvedIcon, "application-x-executable")
             }
         }
@@ -92,7 +85,7 @@ RippleButton {
             Layout.fillWidth: true
             Layout.fillHeight: true
             text: root.desktopEntry?.name ?? ""
-            color: root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer0
+            color: root.selected ? Appearance.colors.colOnPrimaryContainer : Appearance.m3colors.m3onSurface
             font {
                 pixelSize: Appearance.font.pixelSize.smallie
                 weight: root.selected ? Font.Medium : Font.Normal
@@ -105,7 +98,25 @@ RippleButton {
         }
     }
 
+    MouseArea {
+        id: itemMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: event => {
+            if (event.button === Qt.RightButton) {
+                const mapped = root.mapToItem(null, event.x, event.y);
+                root.contextMenuRequested(root.desktopEntry, mapped.x, mapped.y);
+            } else if (event.button === Qt.LeftButton) {
+                root.launchRequested(root.desktopEntry);
+            }
+        }
+    }
+
     StyledToolTip {
+        extraVisibleCondition: false
+        alternativeVisibleCondition: itemMouse.containsMouse
         text: root.tooltipText
     }
 }
