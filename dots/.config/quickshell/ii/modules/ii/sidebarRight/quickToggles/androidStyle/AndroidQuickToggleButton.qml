@@ -185,52 +185,61 @@ GroupButton {
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
         acceptedButtons: Qt.AllButtons
+        property bool heldToResize: false
 
         function toggleEnabled() {
-            const index = root.buttonIndex;
             const toggleList = Config.options.sidebar.quickToggles.android.toggles;
             const buttonType = root.buttonData.type;
-            if (!toggleList.find(toggle => toggle.type === buttonType)) {
-                toggleList.push({ type: buttonType, size: 1 });
+            const index = toggleList.findIndex(toggle => toggle && toggle.type === buttonType);
+            const updated = toggleList.slice();
+            if (index === -1) {
+                updated.push({ type: buttonType, size: 1 });
             } else {
-                toggleList.splice(index, 1);
+                updated.splice(index, 1);
             }
+            Config.options.sidebar.quickToggles.android.toggles = updated;
         }
 
         function toggleSize() {
-            const index = root.buttonIndex;
             const toggleList = Config.options.sidebar.quickToggles.android.toggles;
             const buttonType = root.buttonData.type;
-            if (!toggleList.find(toggle => toggle.type === buttonType)) return;
-            toggleList[index].size = 3 - toggleList[index].size; // Alternate between 1 and 2
+            const index = toggleList.findIndex(toggle => toggle && toggle.type === buttonType);
+            if (index === -1) return;
+            const updated = toggleList.map((t, i) => i === index
+                ? ({ type: t.type, size: 3 - t.size })
+                : t
+            );
+            Config.options.sidebar.quickToggles.android.toggles = updated;
         }
 
         function movePositionBy(offset) {
-            const index = root.buttonIndex;
             const toggleList = Config.options.sidebar.quickToggles.android.toggles;
             const buttonType = root.buttonData.type;
+            const index = toggleList.findIndex(toggle => toggle && toggle.type === buttonType);
+            if (index === -1) return;
             const targetIndex = index + offset;
-            if (!toggleList.find(toggle => toggle.type === buttonType)) return;
             if (targetIndex < 0 || targetIndex >= toggleList.length) return;
-            const temp = toggleList[index];
-            toggleList[index] = toggleList[targetIndex];
-            toggleList[targetIndex] = temp;
+            const updated = toggleList.slice();
+            const temp = updated[index];
+            updated[index] = updated[targetIndex];
+            updated[targetIndex] = temp;
+            Config.options.sidebar.quickToggles.android.toggles = updated;
         }
 
         onReleased: (event) => {
-            if (event.button === Qt.LeftButton)
+            if (event.button === Qt.LeftButton && !heldToResize)
                 toggleEnabled();
+            heldToResize = false;
         }
         onPressed: (event) => {
+            heldToResize = false;
             if (event.button === Qt.RightButton) toggleSize();
         }
         onPressAndHold: (event) => { // Also toggle size
+            heldToResize = true;
             toggleSize();
         }
         onWheel: (event) => {
-            const index = root.buttonIndex;
-            const toggleList = Config.options.sidebar.quickToggles.android.toggles;
-            const buttonType = root.buttonData.type;
             if (event.angleDelta.y < 0) { // Move to right
                 movePositionBy(1);
             } else if (event.angleDelta.y > 0) { // Move to left

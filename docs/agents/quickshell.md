@@ -182,3 +182,9 @@ For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "ap
       `HyprlandData.focusWindowNoWarp(address)` to atomically toggle `cursor:no_warps = true`
       around `hl.dsp.focus(...)` and restore the user's setting so clicking bar/overview chips
       does not warp the cursor to the window center.
+13. **`ScriptModel` + `DelegateChooser` on plain JS objects**:
+    - `ScriptModel { objectProp: "..." }` with plain JS dicts reuses existing `Repeater` slots
+      in-place via `dataChanged`, and Qt's `DelegateChooser` does **not** swap the instantiated
+      `DelegateChoice` component on `dataChanged` — leaving the old visual component bound to
+      the new slot's `modelData`. Use plain JS arrays directly as `Repeater.model` whenever a
+      `DelegateChooser` switches component types dynamically (e.g., `AndroidQuickPanel.qml`).
