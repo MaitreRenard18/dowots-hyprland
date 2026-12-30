@@ -8,6 +8,7 @@ import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
@@ -46,6 +47,22 @@ Item {
 
     property int draggingFromWorkspace: -1
     property int draggingTargetWorkspace: -1
+
+    readonly property var windowsByWorkspace: {
+        const list = HyprlandData.windowList ?? [];
+        const map = {};
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            const wsId = w?.workspace?.id;
+            if (!wsId || wsId <= 0) continue;
+            if (!map[wsId]) map[wsId] = [];
+            map[wsId].push(w);
+        }
+        for (const wsId in map) {
+            map[wsId].sort((a, b) => (a?.address ?? "").localeCompare(b?.address ?? ""));
+        }
+        return map;
+    }
 
     implicitWidth: overviewBackground.implicitWidth + Appearance.sizes.elevationMargin * 2
     implicitHeight: overviewBackground.implicitHeight + Appearance.sizes.elevationMargin * 2
@@ -296,6 +313,174 @@ Item {
                             extraVisibleCondition: false
                             alternativeVisibleCondition: dragArea.containsMouse && !window.Drag.active
                             text: `${windowData?.title}\n[${windowData?.class}] ${windowData?.xwayland ? "[XWayland] " : ""}`
+                        }
+                    }
+                }
+            }
+
+            // Multi-window app switcher pill per workspace cell (makes windows behind maximized/fullscreen apps visible & clickable)
+            Repeater {
+                model: root.workspacesShown
+                delegate: Item {
+                    id: wsOverlayCell
+                    required property int index
+                    readonly property int wsId: root.workspaceGroup * root.workspacesShown + index + 1
+                    readonly property int rowIndex: root.getWsRow(wsId)
+                    readonly property int colIndex: root.getWsColumn(wsId)
+                    readonly property var wsWindows: root.windowsByWorkspace[wsId] ?? []
+                    readonly property bool isActiveWs: wsId === root.effectiveActiveWorkspaceId
+                    readonly property string topWindowAddress: {
+                        let bestAddr = "";
+                        let bestHistory = 999999;
+                        for (let i = 0; i < wsWindows.length; i++) {
+                            const h = wsWindows[i]?.focusHistoryID ?? 999999;
+                            if (h < bestHistory) {
+                                bestHistory = h;
+                                bestAddr = wsWindows[i]?.address ?? "";
+                            }
+                        }
+                        return bestAddr;
+                    }
+                    readonly property int maxVisibleIcons: Math.max(2, Math.min(5, Math.floor((root.workspaceImplicitWidth - 40) / 26)))
+                    readonly property bool hasOverflow: wsWindows.length > maxVisibleIcons
+                    readonly property var visibleWindows: {
+                        if (!hasOverflow) return wsWindows;
+                        const limit = Math.max(1, maxVisibleIcons - 1);
+                        const slice = wsWindows.slice(0, limit);
+                        const topIdx = wsWindows.findIndex(w => (w?.address ?? "") === topWindowAddress);
+                        if (topIdx >= limit) {
+                            slice[limit - 1] = wsWindows[topIdx];
+                        }
+                        return slice;
+                    }
+                    readonly property int overflowCount: Math.max(0, wsWindows.length - visibleWindows.length)
+
+                    x: (root.workspaceImplicitWidth + root.workspaceSpacing) * colIndex
+                    y: (root.workspaceImplicitHeight + root.workspaceSpacing) * rowIndex
+                    width: root.workspaceImplicitWidth
+                    height: root.workspaceImplicitHeight
+                    z: root.windowZ + 10
+                    visible: wsWindows.length > 1
+                    opacity: root.draggingFromWorkspace !== -1 ? 0.25 : 1
+
+                    Behavior on opacity {
+                        animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                    }
+
+                    Rectangle {
+                        id: wsPill
+                        anchors {
+                            bottom: parent.bottom
+                            horizontalCenter: parent.horizontalCenter
+                            bottomMargin: 6
+                        }
+                        width: Math.min(parent.width - 12, wsPillRow.implicitWidth + 6)
+                        height: 28
+                        radius: height / 2
+                        color: Appearance.m3colors.m3surfaceContainerHigh
+                        clip: true
+
+                        // Prevent clicks in the pill padding from triggering window drag underneath
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                        }
+
+                        RowLayout {
+                            id: wsPillRow
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Repeater {
+                                model: wsOverlayCell.visibleWindows
+                                delegate: Rectangle {
+                                    id: winChip
+                                    required property var modelData
+                                    readonly property bool isTop: (modelData?.address ?? "") === wsOverlayCell.topWindowAddress
+                                    readonly property int fsMode: modelData?.fullscreen ?? 0
+
+                                    implicitWidth: 24
+                                    implicitHeight: 24
+                                    radius: height / 2
+                                    color: {
+                                        if (chipMouse.pressed) {
+                                            return isTop
+                                                ? (wsOverlayCell.isActiveWs ? Appearance.colors.colPrimaryContainerActive : Appearance.colors.colSecondaryContainerActive)
+                                                : Appearance.colors.colSurfaceContainerHighestActive;
+                                        }
+                                        if (chipMouse.containsMouse) {
+                                            return isTop
+                                                ? (wsOverlayCell.isActiveWs ? Appearance.colors.colPrimaryContainerHover : Appearance.colors.colSecondaryContainerHover)
+                                                : Appearance.m3colors.m3surfaceContainerHighest;
+                                        }
+                                        return isTop
+                                            ? (wsOverlayCell.isActiveWs ? Appearance.colors.colPrimaryContainer : Appearance.colors.colSecondaryContainer)
+                                            : ColorUtils.transparentize(Appearance.m3colors.m3surfaceContainerHighest, 1);
+                                    }
+
+                                    Behavior on color {
+                                        animation: Appearance.animation.elementMoveFast.colorAnimation.createObject(this)
+                                    }
+
+                                    IconImage {
+                                        anchors.centerIn: parent
+                                        implicitSize: 15
+                                        opacity: winChip.isTop ? 1.0 : 0.72
+                                        source: Quickshell.iconPath(AppSearch.guessIcon(winChip.modelData?.class), "application-x-executable")
+                                    }
+
+                                    MouseArea {
+                                        id: chipMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                        onClicked: mouse => {
+                                            if (!winChip.modelData?.address) return;
+                                            if (mouse.button === Qt.LeftButton) {
+                                                GlobalStates.overviewOpen = false;
+                                                HyprlandData.focusWindowNoWarp(winChip.modelData.address);
+                                            } else if (mouse.button === Qt.MiddleButton) {
+                                                Hyprland.dispatch(`hl.dsp.window.close({window = "address:${winChip.modelData.address}"})`);
+                                            }
+                                        }
+                                    }
+
+                                    StyledToolTip {
+                                        extraVisibleCondition: false
+                                        alternativeVisibleCondition: chipMouse.containsMouse
+                                        text: {
+                                            const title = winChip.modelData?.title || winChip.modelData?.class || "";
+                                            const cls = winChip.modelData?.class ?? "";
+                                            const state = winChip.fsMode === 1
+                                                ? Translation.tr("Maximized")
+                                                : (winChip.fsMode === 2 ? Translation.tr("Fullscreen") : "");
+                                            const meta = [cls && cls !== title ? cls : "", state].filter(Boolean).join(" · ");
+                                            return meta ? `${title}\n${meta}` : title;
+                                        }
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                visible: wsOverlayCell.hasOverflow
+                                implicitWidth: Math.max(22, overflowLabel.implicitWidth + 8)
+                                implicitHeight: 20
+                                radius: height / 2
+                                color: Appearance.colors.colSecondaryContainer
+
+                                StyledText {
+                                    id: overflowLabel
+                                    anchors.centerIn: parent
+                                    text: `+${wsOverlayCell.overflowCount}`
+                                    font {
+                                        pixelSize: Appearance.font.pixelSize.smallest
+                                        weight: Font.Medium
+                                    }
+                                    color: Appearance.colors.colOnSecondaryContainer
+                                }
+                            }
                         }
                     }
                 }

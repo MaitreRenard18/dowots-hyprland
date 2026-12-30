@@ -20,11 +20,26 @@ NestableObject {
     readonly property bool specialWorkspaceActive: specialWorkspaceName !== ""
 
     property list<bool> occupied: []
-    property list<var> biggestWindow: occupied.map((_, index) => {
-        const wsId = getWorkspaceIdAt(index);
-        var biggestWindow = HyprlandData.biggestWindowForWorkspace(wsId);
-        return biggestWindow;
-    })
+    property var windowsBySlot: {
+        const list = HyprlandData.windowList ?? [];
+        const count = root.shownCount;
+        const grp = root.group;
+        return Array.from({ length: count }, (_, index) => {
+            const wsId = getWorkspaceId(grp, index);
+            return list
+                .filter(w => w?.workspace?.id == wsId)
+                .sort((a, b) => (a?.focusHistoryID ?? 999) - (b?.focusHistoryID ?? 999));
+        });
+    }
+    property list<int> windowCounts: windowsBySlot.map(ws => ws.length)
+    property list<bool> hasFullscreen: windowsBySlot.map(ws => ws.some(w => (w?.fullscreen ?? 0) > 0))
+    property list<var> biggestWindow: {
+        const _list = HyprlandData.windowList;
+        return occupied.map((_, index) => {
+            const wsId = getWorkspaceIdAt(index);
+            return HyprlandData.biggestWindowForWorkspace(wsId);
+        });
+    }
 
     function getWorkspaceId(group, index) {
         return group * root.shownCount + index + 1;

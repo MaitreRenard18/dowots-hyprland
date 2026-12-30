@@ -666,5 +666,9 @@
   "No applications": "Aucune application",
   "Adjust warmth, brightness and gamma": "Réglez la teinte, la luminosité et le gamma",
   "Content adjustment": "Ajustement du contenu",
-  "Brightness adjustment": "Ajustement de la luminosité"
+  "Brightness adjustment": "Ajustement de la luminosité",
+  "window": "fenêtre",
+  "windows": "fenêtres",
+  "Maximized": "Maximisée",
+  "Fullscreen": "Plein écran"
 }

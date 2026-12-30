@@ -65,7 +65,7 @@ Item { // Window
     property real bottomLeftRadius
     property real bottomRightRadius
 
-    layer.enabled: true
+    layer.enabled: root.width > 1 && root.height > 1
     layer.effect: OpacityMask {
         maskSource: Rectangle {
             width: root.width
@@ -93,7 +93,7 @@ Item { // Window
     ScreencopyView {
         id: windowPreview
         anchors.fill: parent
-        captureSource: GlobalStates.overviewOpen ? root.toplevel : null
+        captureSource: (GlobalStates.overviewOpen && root.width > 2 && root.height > 2) ? root.toplevel : null
         live: true
 
         // Color overlay for interactions

@@ -79,6 +79,13 @@ Singleton {
         }, null);
     }
 
+    function focusWindowNoWarp(address) {
+        if (!address) return;
+        Hyprland.dispatch(
+            `function() local p = hl.get_config("cursor:no_warps"); hl.config({ cursor = { no_warps = true } }); hl.dispatch(hl.dsp.focus({ window = "address:${address}" })); hl.config({ cursor = { no_warps = p } }) end`
+        );
+    }
+
     Component.onCompleted: {
         updateAll();
     }

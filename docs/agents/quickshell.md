@@ -157,3 +157,28 @@ For icons: `Quickshell.iconPath(entry.icon || AppSearch.guessIcon(entry.id), "ap
    - For `StyledSwitch` bound to external state, handle user toggles in `onToggled` and pair with
      a `Binding { target: mySwitch; property: "checked"; value: ... }` so imperative clicks do not
      permanently break the declarative binding.
+9. **`StyledToolTip` inside non-hoverable items**:
+   - `StyledToolTip` checks `parent.hovered === undefined || parent?.hovered`. Placing it inside a
+     `MaterialSymbol`, `Text`, or `Rectangle` (which lack `.hovered`) makes the tooltip stay
+     **permanently visible** even when its parent has `visible: false`. Either attach it to a
+     hoverable `Control` (`Button`/`RippleButton`) or pass `extraVisibleCondition: false` +
+     `alternativeVisibleCondition: myMouseArea.containsMouse`.
+10. **Interactive hover popups (`LazyLoader`, `HoverHandler`, and bridge gap)**:
+    - A `LazyLoader` root element does not instantiate sibling non-visual children like `Timer`;
+      wrap `Timer` + `LazyLoader` inside a root `Item`.
+    - Use `HoverHandler` (not `MouseArea`) on a popup container with clickable children: a
+      `MouseArea` beneath `RippleButton`s fires `onExited` as soon as the pointer moves onto a
+      child button. Also include the bar-adjacent `elevationMargin` strip inside `mask: Region`
+      (`hoverBridge`) so moving slowly from the bar into the popup never crosses a dead zone.
+11. **FBO / EGL exhaustion with many windows**:
+    - Every `RippleButton` sets `layer.enabled: true` + `OpacityMask` (allocating an offscreen GPU
+      FBO). In high-cardinality window lists or multi-window switcher pills (`ActiveWindow.qml`,
+      `OverviewWidget.qml`, `WorkspaceWindowsPopup.qml`), prefer lightweight `Rectangle` +
+      `MouseArea` + `Behavior on color`, cap pill icons with a `+N` overflow badge, virtualize
+      popups with a height-capped `ListView`, and guard `ScreencopyView` / `OpacityMask` against
+      tiny `<= 2px` squeezed windows (`OverviewWindow.qml`).
+12. **No-warp window focus from UI clicks**:
+    - `Hyprland.dispatch` accepts a Lua function directly (`function() ... end`). Use
+      `HyprlandData.focusWindowNoWarp(address)` to atomically toggle `cursor:no_warps = true`
+      around `hl.dsp.focus(...)` and restore the user's setting so clicking bar/overview chips
+      does not warp the cursor to the window center.

@@ -52,6 +52,23 @@ ButtonMouseArea {
         const position = root.vertical ? mouseY : mouseX;
         return Math.floor(position / root.workspaceButtonWidth);
     }
+    property int latchedHoverIndex: 0
+    readonly property bool hoveredSlotHasWindows: root.containsMouse
+        && root.hoverIndex >= 0
+        && root.hoverIndex < wsModel.shownCount
+        && (wsModel.windowsBySlot[root.hoverIndex]?.length ?? 0) > 0
+
+    function latchHoverIfOccupied() {
+        if (root.containsMouse
+            && root.hoverIndex >= 0
+            && root.hoverIndex < wsModel.shownCount
+            && (wsModel.windowsBySlot[root.hoverIndex]?.length ?? 0) > 0) {
+            root.latchedHoverIndex = root.hoverIndex;
+        }
+    }
+    onHoverIndexChanged: latchHoverIfOccupied()
+    onContainsMouseChanged: latchHoverIfOccupied()
+    onHoveredSlotHasWindowsChanged: latchHoverIfOccupied()
 
     function switchWorkspaceToHovered() {
         Hyprland.dispatch(`hl.dsp.focus({workspace = ${wsModel.getWorkspaceIdAt(hoverIndex)}})`);
@@ -217,6 +234,8 @@ ButtonMouseArea {
                 delegate: WorkspaceItem {
                     id: wsApp
                     property var biggestWindow: wsModel.biggestWindow[index]
+                    property int windowCount: wsModel.windowCounts[index] ?? 0
+                    property bool isActiveSlot: index === root.workspaceIndexInGroup
                     property var mainAppIconSource: Quickshell.iconPath(AppSearch.guessIcon(biggestWindow?.class), "image-missing")
 
                     AppIcon {
@@ -278,6 +297,38 @@ ButtonMouseArea {
                             maskSpreadAtMin: 1
                         }
                     }
+
+                    // Subtle dock-style window dots underneath icon when 2+ apps share a workspace
+                    Row {
+                        id: multiWindowDots
+                        z: 2
+                        readonly property bool shown: wsApp.windowCount > 1 && !root.superPressAndHeld && (Config.options?.bar.workspaces.showAppIcons ?? true)
+                        opacity: shown ? 1 : 0
+                        visible: opacity > 0
+                        spacing: 2
+                        anchors {
+                            bottom: parent.bottom
+                            horizontalCenter: parent.horizontalCenter
+                            bottomMargin: Math.max(2, (parent.implicitHeight - root.workspaceButtonWidth) / 2 - 4)
+                        }
+
+                        Behavior on opacity {
+                            animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                        }
+
+                        Repeater {
+                            model: Math.min(wsApp.windowCount, 3)
+                            delegate: Rectangle {
+                                required property int index
+                                width: 3
+                                height: 3
+                                radius: 1.5
+                                color: wsApp.isActiveSlot
+                                    ? Appearance.colors.colOnPrimary
+                                    : Appearance.colors.colOnSecondaryContainer
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -317,6 +368,15 @@ ButtonMouseArea {
                 animation: Appearance.animation.elementMoveEnter.numberAnimation.createObject(this)
             }
         }
+    }
+
+    WorkspaceWindowsPopup {
+        anchorItem: root
+        hovered: root.hoveredSlotHasWindows && !wsModel.specialWorkspaceActive
+        slotIndex: root.latchedHoverIndex
+        slotWidth: root.workspaceButtonWidth
+        workspaceId: wsModel.getWorkspaceIdAt(root.latchedHoverIndex)
+        windows: wsModel.windowsBySlot[root.latchedHoverIndex] ?? []
     }
 
     /////////////////// Super key press handling ///////////////////
