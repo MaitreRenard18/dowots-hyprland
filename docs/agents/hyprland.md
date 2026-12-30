@@ -76,6 +76,15 @@ hl.layer_rule({ match = { namespace = "quickshell:.*" }, blur = true })
 hl.layer_rule({ match = { namespace = "quickshell:.*" }, ignore_alpha = 0.79 })
 ```
 
+⚠️ **Dynamic `ignore_alpha` with `xray = true` (parasitic white pixels on rounded corners)**:
+with `xray = true` over a bright wallpaper, any gap between `ignore_alpha` (`0.79`) and the
+panel's actual interior opacity (`1 - Appearance.backgroundTransparency`, e.g. `~0.94`) lets
+anti-aliased `border-radius` edge pixels in `(0.79, 0.94)` trigger full `xray` wallpaper blur
+and produce bright speckles. [shell.qml](../../dots/.config/quickshell/ii/shell.qml) keeps
+`ignore_alpha` dynamically synced to `(1 - Appearance.backgroundTransparency) - 0.012` (or
+`1.0` when transparency is disabled) via `hl.layer_rule` / `:set_enabled(false)`, and
+re-applies it on Hyprland `configreloaded` events.
+
 For a fullscreen overlay that drives its own QML entrance animation (such as
 `quickshell:appDrawer` or `quickshell:session`), add rules to both
 [custom/rules.lua](../../dots/.config/hypr/custom/rules.lua) **and**

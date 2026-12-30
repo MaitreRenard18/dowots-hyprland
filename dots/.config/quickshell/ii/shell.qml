@@ -30,6 +30,45 @@ ShellRoot {
         Cliphist.refresh()
         Wallpapers.load()
         Updates.load()
+        ignoreAlphaSyncTimer.restart()
+    }
+
+    // Keep Hyprland's blur ignore_alpha tightly synced just below panel interior alpha
+    // so xray blur stays enabled without bright wallpaper speckles bleeding along
+    // anti-aliased rounded corners.
+    readonly property real syncedIgnoreAlpha: {
+        if (!Config.ready) return -1;
+        const bgTrans = Appearance.backgroundTransparency;
+        if (isNaN(bgTrans)) return -1;
+        if (bgTrans <= 0.001) return 1.0;
+        return Math.max(0.0, Math.min(0.995, (1.0 - bgTrans) - 0.012));
+    }
+
+    function syncHyprlandIgnoreAlpha() {
+        if (root.syncedIgnoreAlpha < 0) return;
+        const alpha = root.syncedIgnoreAlpha.toFixed(3);
+        const nsRegex = "^quickshell:(bar|verticalBar|dock|overview|sidebarLeft|sidebarRight|cheatsheet|wallpaperSelector|notificationPopup|onScreenDisplay|osk|appDrawer|actionCenter|reloadPopup|polkit|wNotificationCenter|wOnScreenDisplay|wStartMenu)$";
+        Hyprland.dispatch(
+            `function() if _G._ii_ignore_alpha_rule then _G._ii_ignore_alpha_rule:set_enabled(false) end; _G._ii_ignore_alpha_rule = hl.layer_rule({ match = { namespace = "${nsRegex}" }, ignore_alpha = ${alpha} }) end`
+        );
+    }
+
+    onSyncedIgnoreAlphaChanged: ignoreAlphaSyncTimer.restart()
+
+    Timer {
+        id: ignoreAlphaSyncTimer
+        interval: 80
+        repeat: false
+        onTriggered: root.syncHyprlandIgnoreAlpha()
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded") {
+                ignoreAlphaSyncTimer.restart();
+            }
+        }
     }
 
 
